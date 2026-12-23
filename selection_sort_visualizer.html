@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Selection Sort Visualizer — Interactive & Animated</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter & JetBrains Mono fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatebg: '#0f172a',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth custom transitions for cards & bars */
+    .bar-transition {
+      transition: height 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background-color 0.25s ease,
+                  border-color 0.25s ease,
+                  transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.25s ease;
+    }
+    .card-transition {
+      transition: background-color 0.25s ease,
+                  border-color 0.25s ease,
+                  transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.25s ease;
+    }
+    .pulse-ring {
+      animation: pulseGlow 1.2s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); }
+    }
+    /* Custom scrollbar for comparison log */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-xs font-semibold tracking-wide uppercase mb-2">
+          <span>Interactive Algorithm Studio</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Selection Sort Visualizer
+        </h1>
+        <p id="header-subtitle" class="text-slate-400 text-sm sm:text-base mt-1">
+          Step through <span class="text-slate-200 font-medium">Choose Minimum Element</span> comparisons, swaps, and live traces.
+        </p>
+      </div>
+
+      <!-- Quick Stats Badges -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 text-center">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Pass</div>
+          <div id="stat-pass" class="text-lg sm:text-xl font-bold font-mono text-indigo-300 mt-0.5">0 / 6</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 text-center">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Comparisons</div>
+          <div id="stat-comparisons" class="text-lg sm:text-xl font-bold font-mono text-amber-300 mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 text-center">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Swaps</div>
+          <div id="stat-swaps" class="text-lg sm:text-xl font-bold font-mono text-rose-300 mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 text-center">
+          <div id="stat-selected-label" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Min Index</div>
+          <div id="stat-selected" class="text-lg sm:text-xl font-bold font-mono text-amber-300 mt-0.5">—</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mode Toggle: Choose Minimum (Ascending) vs Choose Maximum (Descending) -->
+    <section class="flex justify-center">
+      <div class="inline-flex flex-col sm:flex-row p-1.5 bg-slate-900 border border-slate-800 rounded-2xl shadow-lg w-full sm:w-auto gap-1.5 sm:gap-0">
+        <button
+          id="mode-min"
+          type="button"
+          class="mode-btn px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-amber-500/20 text-amber-200 border border-amber-400/40 shadow-sm"
+        >
+          <span>Choose Minimum Element</span>
+          <span class="text-[11px] font-mono opacity-80">(Ascending)</span>
+        </button>
+        <button
+          id="mode-max"
+          type="button"
+          class="mode-btn px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 border border-transparent hover:text-slate-200"
+        >
+          <span>Choose Maximum Element</span>
+          <span class="text-[11px] font-mono opacity-80">(Descending)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Presets & Custom Input Bar -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Preset Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Presets:</span>
+          <button data-preset="user" class="preset-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-indigo-400/50 bg-indigo-500/20 text-indigo-200 hover:bg-indigo-500/30 transition">
+            User Example
+          </button>
+          <button data-preset="sorted" class="preset-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">
+            Already Sorted
+          </button>
+          <button data-preset="reverse" class="preset-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">
+            Reverse Sorted
+          </button>
+          <button data-preset="small" class="preset-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">
+            Small Array
+          </button>
+          <button data-preset="duplicates" class="preset-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">
+            With Duplicates
+          </button>
+          <button data-preset="random" class="preset-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 transition">
+            Random Array
+          </button>
+        </div>
+
+        <!-- Custom Array Input -->
+        <form id="custom-form" class="flex items-center gap-2 w-full lg:w-auto">
+          <input
+            id="custom-input"
+            type="text"
+            value="45, 23, 67, 12, 89, 34, 56"
+            placeholder="e.g. 45, 23, 67, 12, 89"
+            class="flex-1 lg:w-64 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-sm font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button
+            type="submit"
+            class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-sm font-semibold transition shadow-md shadow-indigo-900/40"
+          >
+            Apply
+          </button>
+        </form>
+      </div>
+      <!-- Inline validation message box (never uses alert) -->
+      <div id="error-banner" class="hidden rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs sm:text-sm px-3 py-2"></div>
+    </section>
+
+    <!-- Main Interactive Workspace: Visualizer + Live Log -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left: Visualization Stage & Controls -->
+      <div class="lg:col-span-8 flex flex-col gap-5">
+
+        <!-- Stage Card -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl flex flex-col gap-5">
+
+          <!-- Live Step Status Banner -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3">
+            <div class="flex items-center gap-2.5">
+              <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+              <span id="step-message" class="text-sm sm:text-base font-medium text-slate-100">
+                Ready! Click Play or Step Forward to begin Selection Sort.
+              </span>
+            </div>
+            <span id="step-counter" class="text-xs font-mono text-slate-400 shrink-0">
+              Step 0 / 0
+            </span>
+          </div>
+
+          <!-- Animated Bar Chart -->
+          <div id="bars-container" class="relative h-56 sm:h-64 flex items-end justify-center gap-2 sm:gap-3.5 px-2 sm:px-4 pt-8 pb-2 bg-slate-950/50 border border-slate-800/80 rounded-xl overflow-hidden">
+            <!-- Bars rendered by JS -->
+          </div>
+
+          <!-- Indexed Array Cards: a(0) ... a(n-1) -->
+          <div id="cards-container" class="grid grid-flow-col auto-cols-fr gap-2 sm:gap-3 overflow-x-auto pb-1">
+            <!-- Cards rendered by JS -->
+          </div>
+
+          <!-- Color-Coded Legend -->
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-2 border-t border-slate-800 text-xs text-slate-300">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-emerald-500"></span>
+              <span>Sorted</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-indigo-500"></span>
+              <span>Target Position (<code>i</code>)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-sky-400"></span>
+              <span>Scanning (<code>j</code>)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="legend-selected-swatch" class="w-3 h-3 rounded-sm bg-amber-400"></span>
+              <span id="legend-selected-text">Current Min (<code>min</code>)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-rose-500"></span>
+              <span>Swapping</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button id="btn-reset" title="Reset" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold transition active:scale-95">
+              ↺ Reset
+            </button>
+            <button id="btn-back" title="Step Backward" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+              ← Prev
+            </button>
+            <button id="btn-play" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold transition shadow-lg shadow-indigo-900/40 active:scale-95 min-w-[104px]">
+              ▶ Play
+            </button>
+            <button id="btn-forward" title="Step Forward" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+              Next →
+            </button>
+          </div>
+
+          <!-- Speed Control -->
+          <div class="flex items-center gap-3 w-full sm:w-auto justify-center">
+            <label for="speed-slider" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Speed</label>
+            <input id="speed-slider" type="range" min="150" max="1500" step="50" value="750" class="w-32 sm:w-36 accent-indigo-500 cursor-pointer" />
+            <span id="speed-label" class="text-xs font-mono text-slate-300 w-12 text-right">750ms</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right: Live Comparison & Pass Log -->
+      <aside class="lg:col-span-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col max-h-[540px] lg:max-h-[600px]">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div>
+            <h2 class="text-base font-bold text-white">Live Comparison Trace</h2>
+            <p id="log-mode-label" class="text-xs text-slate-400 mt-0.5 font-mono">[CHOOSE MINIMUM ELEMENT]</p>
+          </div>
+          <span id="log-format-badge" class="px-2 py-0.5 rounded-md bg-slate-800 text-[11px] font-mono text-slate-300">min &lt;==&gt; curr</span>
+        </div>
+
+        <!-- Scrollable Log Entries -->
+        <div id="log-container" class="flex-1 overflow-y-auto custom-scroll mt-3 space-y-1.5 pr-1 font-mono text-xs sm:text-[13px]">
+          <div class="text-slate-500 italic py-6 text-center">
+            Trace will appear here as you step through comparisons...
+          </div>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- Concept Explanation Section -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+
+      <!-- Left: How It Works + Complexity Table -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <h2 id="concept-title" class="text-xl font-bold text-white mb-2">How Selection Sort Works (Minimum / Ascending)</h2>
+          <p id="concept-desc" class="text-sm text-slate-400 mb-5">
+            Selection Sort sorts an array in-place by repeatedly finding the <span class="text-amber-300 font-semibold">minimum element</span> from the unsorted region and putting it at the beginning of that region.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-indigo-400 mb-1">Step 1 · Divide</div>
+              <p class="text-sm text-slate-300">Split the array into a <span class="text-emerald-400 font-medium">sorted prefix</span> (initially empty) and an unsorted suffix.</p>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+              <div id="concept-step2-title" class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">Step 2 · Find Minimum</div>
+              <p id="concept-step2-desc" class="text-sm text-slate-300">Scan every element in the unsorted part comparing <code>min &lt;==&gt; a[j]</code> to find the smallest value.</p>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-1">Step 3 · Swap</div>
+              <p id="concept-step3-desc" class="text-sm text-slate-300">Swap the discovered minimum element with the first unsorted element at target position <code>i</code>.</p>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Step 4 · Repeat</div>
+              <p class="text-sm text-slate-300">Advance <code>i</code> by 1 and repeat until only one element remains unsorted — the array is now sorted!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Complexity Summary Table -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl overflow-hidden">
+          <h2 class="text-lg font-bold text-white mb-4">Complexity & Properties</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+                  <th class="pb-2.5 pr-4">Property</th>
+                  <th class="pb-2.5 pr-4">Value</th>
+                  <th class="pb-2.5">Notes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                <tr>
+                  <td class="py-2.5 pr-4 font-medium text-white">Best Time</td>
+                  <td class="py-2.5 pr-4 font-mono text-amber-300">O(n²)</td>
+                  <td class="py-2.5 text-slate-400">Always scans the remaining unsorted portion.</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-4 font-medium text-white">Average Time</td>
+                  <td class="py-2.5 pr-4 font-mono text-amber-300">O(n²)</td>
+                  <td class="py-2.5 text-slate-400">Always performs <code>n(n-1)/2</code> comparisons.</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-4 font-medium text-white">Worst Time</td>
+                  <td class="py-2.5 pr-4 font-mono text-amber-300">O(n²)</td>
+                  <td class="py-2.5 text-slate-400">At most <code>n - 1</code> swaps total (good for slow writes).</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-4 font-medium text-white">Space Complexity</td>
+                  <td class="py-2.5 pr-4 font-mono text-emerald-300">O(1)</td>
+                  <td class="py-2.5 text-slate-400">Uses only a constant number of index variables.</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-4 font-medium text-white">In-Place / Stable</td>
+                  <td class="py-2.5 pr-4 font-mono text-sky-300">Yes / No</td>
+                  <td class="py-2.5 text-slate-400">Swapping can reorder equal elements.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live Highlighted Pseudocode -->
+      <div class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-lg font-bold text-white">Pseudocode</h2>
+          <span class="text-xs text-slate-400">Active line highlights live</span>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs sm:text-sm leading-7 overflow-x-auto flex-1">
+          <div id="code-1" class="code-line px-2 rounded transition-colors"><span class="text-indigo-400">for</span> i = 0 <span class="text-indigo-400">to</span> n - 2:</div>
+          <div id="code-2" class="code-line px-2 pl-6 rounded transition-colors"><span id="code-var-1">minIndex</span> = i</div>
+          <div id="code-3" class="code-line px-2 pl-6 rounded transition-colors"><span class="text-indigo-400">for</span> j = i + 1 <span class="text-indigo-400">to</span> n - 1:</div>
+          <div id="code-4" class="code-line px-2 pl-10 rounded transition-colors"><span class="text-indigo-400">if</span> a[j] <span id="code-op">&lt;</span> a[<span id="code-var-2">minIndex</span>]:</div>
+          <div id="code-5" class="code-line px-2 pl-14 rounded transition-colors"><span id="code-var-3">minIndex</span> = j <span id="code-comment" class="text-slate-500">// new [min]</span></div>
+          <div id="code-6" class="code-line px-2 pl-6 rounded transition-colors"><span class="text-indigo-400">if</span> <span id="code-var-4">minIndex</span> != i:</div>
+          <div id="code-7" class="code-line px-2 pl-10 rounded transition-colors"><span class="text-rose-400">swap</span>(a[i], a[<span id="code-var-5">minIndex</span>])</div>
+        </div>
+
+        <p class="text-xs text-slate-400 mt-4 leading-relaxed">
+          <span class="text-slate-200 font-semibold">Tip:</span> Notice that Selection Sort makes the exact same number of comparisons even if the array is already sorted, because it has to verify no smaller element exists later in the array.
+        </p>
+      </div>
+
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-slate-500 pt-2 pb-6">
+      Selection Sort Interactive Visualizer · Built for clear step-by-step learning
+    </footer>
+
+  </div>
+
+  <script>
+    // Presets including the user's exact example
+    const PRESETS = {
+      user: [45, 23, 67, 12, 89, 34, 56],
+      sorted: [12, 23, 34, 45, 56, 67, 89],
+      reverse: [90, 75, 60, 45, 30, 15],
+      small: [38, 14, 52, 27],
+      duplicates: [30, 10, 50, 10, 20, 30]
+    };
+
+    // State
+    let sortMode = 'min'; // 'min' (Ascending) | 'max' (Descending)
+    let baseArray = [...PRESETS.user];
+    let steps = [];
+    let currentStepIndex = 0;
+    let timerId = null;
+    let speedMs = 750;
+
+    // DOM References
+    const barsContainer = document.getElementById('bars-container');
+    const cardsContainer = document.getElementById('cards-container');
+    const logContainer = document.getElementById('log-container');
+    const stepMessageEl = document.getElementById('step-message');
+    const stepCounterEl = document.getElementById('step-counter');
+    const statusDotEl = document.getElementById('status-dot');
+    const statPassEl = document.getElementById('stat-pass');
+    const statComparisonsEl = document.getElementById('stat-comparisons');
+    const statSwapsEl = document.getElementById('stat-swaps');
+    const statSelectedLabelEl = document.getElementById('stat-selected-label');
+    const statSelectedEl = document.getElementById('stat-selected');
+    const modeMinBtn = document.getElementById('mode-min');
+    const modeMaxBtn = document.getElementById('mode-max');
+    const headerSubtitleEl = document.getElementById('header-subtitle');
+    const legendSelectedSwatchEl = document.getElementById('legend-selected-swatch');
+    const legendSelectedTextEl = document.getElementById('legend-selected-text');
+    const logModeLabelEl = document.getElementById('log-mode-label');
+    const logFormatBadgeEl = document.getElementById('log-format-badge');
+    const conceptTitleEl = document.getElementById('concept-title');
+    const conceptDescEl = document.getElementById('concept-desc');
+    const conceptStep2TitleEl = document.getElementById('concept-step2-title');
+    const conceptStep2DescEl = document.getElementById('concept-step2-desc');
+    const conceptStep3DescEl = document.getElementById('concept-step3-desc');
+    const codeOpEl = document.getElementById('code-op');
+    const codeCommentEl = document.getElementById('code-comment');
+    const btnPlay = document.getElementById('btn-play');
+    const btnBack = document.getElementById('btn-back');
+    const btnForward = document.getElementById('btn-forward');
+    const btnReset = document.getElementById('btn-reset');
+    const speedSlider = document.getElementById('speed-slider');
+    const speedLabel = document.getElementById('speed-label');
+    const customForm = document.getElementById('custom-form');
+    const customInput = document.getElementById('custom-input');
+    const errorBanner = document.getElementById('error-banner');
+
+    /**
+     * Precompute every animation snapshot for Selection Sort (min or max mode)
+     * so the user can play, pause, step forward, and step backward seamlessly.
+     */
+    function generateSteps(inputArr, mode = sortMode) {
+      const isMax = mode === 'max';
+      const label = isMax ? 'max' : 'min';
+      const word = isMax ? 'maximum' : 'minimum';
+      const compWord = isMax ? 'larger' : 'smaller';
+      const a = [...inputArr];
+      const n = a.length;
+      const trace = [];
+      const logs = [];
+      let comparisons = 0;
+      let swaps = 0;
+
+      // Initial state
+      trace.push({
+        array: [...a],
+        sortedCount: 0,
+        i: -1,
+        j: -1,
+        selectedIndex: -1,
+        swapping: [],
+        pass: 0,
+        totalPasses: Math.max(0, n - 1),
+        comparisons,
+        swaps,
+        message: `Initial array loaded: [${a.join(', ')}]. Ready for ${isMax ? 'Descending (max)' : 'Ascending (min)'} sort!`,
+        dotColor: 'bg-indigo-400',
+        activeLine: 1,
+        logs: [...logs]
+      });
+
+      for (let i = 0; i < n - 1; i++) {
+        let selectedIndex = i;
+        logs.push({ type: 'pass', text: `--- Pass ${i + 1}: Target a(${i}) = ${a[i]} ---` });
+
+        trace.push({
+          array: [...a],
+          sortedCount: i,
+          i,
+          j: -1,
+          selectedIndex,
+          swapping: [],
+          pass: i + 1,
+          totalPasses: n - 1,
+          comparisons,
+          swaps,
+          message: `Pass ${i + 1}: Assume current ${word} is a(${selectedIndex}) = ${a[selectedIndex]}.`,
+          dotColor: isMax ? 'bg-purple-400' : 'bg-amber-400',
+          activeLine: 2,
+          logs: [...logs]
+        });
+
+        for (let j = i + 1; j < n; j++) {
+          comparisons++;
+          const prevVal = a[selectedIndex];
+          const currVal = a[j];
+          const isBetter = isMax ? currVal > prevVal : currVal < prevVal;
+          const resultVal = isBetter ? currVal : prevVal;
+
+          // Match exact comparison log format: 45 <==> 23 = 23 [min] OR 45 <==> 23 = 45 [max]
+          logs.push({
+            type: isBetter ? 'newselected' : 'compare',
+            text: `${prevVal} <==> ${currVal} = ${resultVal} [${label}]`
+          });
+
+          trace.push({
+            array: [...a],
+            sortedCount: i,
+            i,
+            j,
+            selectedIndex,
+            swapping: [],
+            pass: i + 1,
+            totalPasses: n - 1,
+            comparisons,
+            swaps,
+            message: isBetter
+              ? `Compare ${prevVal} <==> ${currVal} → ${currVal} is ${compWord}! New ${label}.`
+              : `Compare ${prevVal} <==> ${currVal} → ${prevVal} stays ${label}.`,
+            dotColor: isBetter ? (isMax ? 'bg-purple-400' : 'bg-amber-400') : 'bg-sky-400',
+            activeLine: isBetter ? 5 : 4,
+            logs: [...logs]
+          });
+
+          if (isBetter) {
+            selectedIndex = j;
+          }
+        }
+
+        if (selectedIndex !== i) {
+          // Highlight swap step
+          logs.push({
+            type: 'swap',
+            text: `Swap a(${i})=${a[i]} ↔ a(${selectedIndex})=${a[selectedIndex]}`
+          });
+
+          trace.push({
+            array: [...a],
+            sortedCount: i,
+            i,
+            j: -1,
+            selectedIndex,
+            swapping: [i, selectedIndex],
+            pass: i + 1,
+            totalPasses: n - 1,
+            comparisons,
+            swaps,
+            message: `Swapping a(${i}) = ${a[i]} with ${word} a(${selectedIndex}) = ${a[selectedIndex]}.`,
+            dotColor: 'bg-rose-500',
+            activeLine: 7,
+            logs: [...logs]
+          });
+
+          // Perform actual swap
+          [a[i], a[selectedIndex]] = [a[selectedIndex], a[i]];
+          swaps++;
+        } else {
+          logs.push({
+            type: 'noswap',
+            text: `No swap needed: a(${i})=${a[i]} is already ${label}`
+          });
+        }
+
+        // Snapshot of array after pass
+        logs.push({
+          type: 'snapshot',
+          text: `[${a.join(', ')}]`
+        });
+
+        trace.push({
+          array: [...a],
+          sortedCount: i + 1,
+          i: -1,
+          j: -1,
+          selectedIndex: -1,
+          swapping: [],
+          pass: i + 1,
+          totalPasses: n - 1,
+          comparisons,
+          swaps,
+          message: `End of Pass ${i + 1}: a(${i}) = ${a[i]} is now in its sorted position.`,
+          dotColor: 'bg-emerald-500',
+          activeLine: 6,
+          logs: [...logs]
+        });
+      }
+
+      // Final completed state
+      logs.push({ type: 'done', text: `Sorted (${isMax ? 'Desc' : 'Asc'})! [${a.join(', ')}]` });
+      trace.push({
+        array: [...a],
+        sortedCount: n,
+        i: -1,
+        j: -1,
+        selectedIndex: -1,
+        swapping: [],
+        pass: Math.max(0, n - 1),
+        totalPasses: Math.max(0, n - 1),
+        comparisons,
+        swaps,
+        message: `Array is sorted in ${isMax ? 'descending' : 'ascending'} order (${comparisons} comparisons, ${swaps} swaps)!`,
+        dotColor: 'bg-emerald-400',
+        activeLine: 0,
+        logs: [...logs]
+      });
+
+      return trace;
+    }
+
+    /**
+     * Update mode-dependent labels, colors, concept explanation, and pseudocode.
+     */
+    function applyModeUI() {
+      const isMax = sortMode === 'max';
+
+      // Toggle buttons
+      if (isMax) {
+        modeMaxBtn.className = 'mode-btn px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-purple-500/20 text-purple-200 border border-purple-400/40 shadow-sm';
+        modeMinBtn.className = 'mode-btn px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 border border-transparent hover:text-slate-200';
+      } else {
+        modeMinBtn.className = 'mode-btn px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-amber-500/20 text-amber-200 border border-amber-400/40 shadow-sm';
+        modeMaxBtn.className = 'mode-btn px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 border border-transparent hover:text-slate-200';
+      }
+
+      // Header & stat label
+      headerSubtitleEl.innerHTML = isMax
+        ? 'Step through <span class="text-purple-200 font-medium">Choose Maximum Element</span> comparisons, swaps, and live traces.'
+        : 'Step through <span class="text-amber-200 font-medium">Choose Minimum Element</span> comparisons, swaps, and live traces.';
+      statSelectedLabelEl.textContent = isMax ? 'Max Index' : 'Min Index';
+      statSelectedEl.className = `text-lg sm:text-xl font-bold font-mono mt-0.5 ${isMax ? 'text-purple-300' : 'text-amber-300'}`;
+
+      // Legend & Log labels
+      legendSelectedSwatchEl.className = `w-3 h-3 rounded-sm ${isMax ? 'bg-purple-400' : 'bg-amber-400'}`;
+      legendSelectedTextEl.innerHTML = isMax ? 'Current Max (<code>max</code>)' : 'Current Min (<code>min</code>)';
+      logModeLabelEl.textContent = isMax ? '[CHOOSE MAXIMUM ELEMENT]' : '[CHOOSE MINIMUM ELEMENT]';
+      logFormatBadgeEl.textContent = isMax ? 'max <==> curr' : 'min <==> curr';
+
+      // Concept explanation
+      conceptTitleEl.textContent = isMax
+        ? 'How Selection Sort Works (Maximum / Descending)'
+        : 'How Selection Sort Works (Minimum / Ascending)';
+      conceptDescEl.innerHTML = isMax
+        ? 'Selection Sort sorts an array in descending order in-place by repeatedly finding the <span class="text-purple-300 font-semibold">maximum element</span> from the unsorted region and placing it at the front of that region.'
+        : 'Selection Sort sorts an array in ascending order in-place by repeatedly finding the <span class="text-amber-300 font-semibold">minimum element</span> from the unsorted region and placing it at the front of that region.';
+      conceptStep2TitleEl.textContent = isMax ? 'Step 2 · Find Maximum' : 'Step 2 · Find Minimum';
+      conceptStep2TitleEl.className = `text-xs font-bold uppercase tracking-wider mb-1 ${isMax ? 'text-purple-400' : 'text-amber-400'}`;
+      conceptStep2DescEl.innerHTML = isMax
+        ? 'Scan every element in the unsorted part comparing <code>max &lt;==&gt; a[j]</code> to find the largest value.'
+        : 'Scan every element in the unsorted part comparing <code>min &lt;==&gt; a[j]</code> to find the smallest value.';
+      conceptStep3DescEl.innerHTML = isMax
+        ? 'Swap the discovered maximum element with the first unsorted element at target position <code>i</code>.'
+        : 'Swap the discovered minimum element with the first unsorted element at target position <code>i</code>.';
+
+      // Pseudocode variables & operator
+      const varName = isMax ? 'maxIndex' : 'minIndex';
+      for (let k = 1; k <= 5; k++) {
+        const el = document.getElementById(`code-var-${k}`);
+        if (el) el.textContent = varName;
+      }
+      codeOpEl.textContent = isMax ? '>' : '<';
+      codeCommentEl.textContent = isMax ? '// new [max]' : '// new [min]';
+    }
+
+    /**
+     * Render the current step onto the bars, indexed cards, counters,
+     * pseudocode highlighter, and live comparison trace panel.
+     */
+    function render() {
+      const step = steps[currentStepIndex];
+      if (!step) return;
+      const isMax = sortMode === 'max';
+
+      const maxVal = Math.max(...step.array, 1);
+
+      // Update status & stats
+      stepMessageEl.textContent = step.message;
+      stepCounterEl.textContent = `Step ${currentStepIndex} / ${steps.length - 1}`;
+      statusDotEl.className = `w-2.5 h-2.5 rounded-full ${step.dotColor}`;
+      statPassEl.textContent = `${step.pass} / ${step.totalPasses}`;
+      statComparisonsEl.textContent = step.comparisons;
+      statSwapsEl.textContent = step.swaps;
+      statSelectedEl.textContent = step.selectedIndex >= 0 ? `a(${step.selectedIndex})` : '—';
+
+      // Enable/disable navigation buttons
+      btnBack.disabled = currentStepIndex === 0;
+      btnForward.disabled = currentStepIndex === steps.length - 1;
+
+      // Render Bars
+      barsContainer.innerHTML = '';
+      step.array.forEach((val, idx) => {
+        const heightPct = Math.max(18, Math.round((val / maxVal) * 88));
+        const isSorted = idx < step.sortedCount;
+        const isSwapping = step.swapping.includes(idx);
+        const isSelected = idx === step.selectedIndex;
+        const isScanning = idx === step.j;
+        const isTarget = idx === step.i;
+
+        let barColor = 'bg-slate-600/80 border-slate-500/40';
+        let labelColor = 'text-slate-300';
+        let extraClass = '';
+
+        if (isSwapping) {
+          barColor = 'bg-rose-500 border-rose-300 shadow-lg shadow-rose-500/30';
+          labelColor = 'text-rose-200 font-bold';
+          extraClass = '-translate-y-1.5';
+        } else if (isSelected) {
+          barColor = isMax
+            ? 'bg-purple-400 border-purple-200 shadow-lg shadow-purple-400/30'
+            : 'bg-amber-400 border-amber-200 shadow-lg shadow-amber-400/30';
+          labelColor = isMax ? 'text-purple-300 font-bold' : 'text-amber-300 font-bold';
+          extraClass = 'pulse-ring';
+        } else if (isScanning) {
+          barColor = 'bg-sky-400 border-sky-200 shadow-lg shadow-sky-400/25';
+          labelColor = 'text-sky-200 font-bold';
+          extraClass = '-translate-y-1';
+        } else if (isTarget) {
+          barColor = 'bg-indigo-500 border-indigo-300 shadow-lg shadow-indigo-500/25';
+          labelColor = 'text-indigo-200 font-bold';
+        } else if (isSorted) {
+          barColor = 'bg-emerald-500 border-emerald-300/70';
+          labelColor = 'text-emerald-300 font-semibold';
+        }
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex-1 max-w-[72px] h-full flex flex-col items-center justify-end gap-1.5';
+
+        const valLabel = document.createElement('span');
+        valLabel.className = `text-xs sm:text-sm font-mono transition-colors ${labelColor}`;
+        valLabel.textContent = val;
+
+        const bar = document.createElement('div');
+        bar.className = `bar-transition w-full rounded-t-xl border-t-2 ${barColor} ${extraClass}`;
+        bar.style.height = `${heightPct}%`;
+
+        wrapper.appendChild(valLabel);
+        wrapper.appendChild(bar);
+        barsContainer.appendChild(wrapper);
+      });
+
+      // Render Indexed Cards a(0)...a(n-1)
+      cardsContainer.innerHTML = '';
+      step.array.forEach((val, idx) => {
+        const isSorted = idx < step.sortedCount;
+        const isSwapping = step.swapping.includes(idx);
+        const isSelected = idx === step.selectedIndex;
+        const isScanning = idx === step.j;
+        const isTarget = idx === step.i;
+
+        let cardStyle = 'bg-slate-950/70 border-slate-800 text-slate-200';
+        let badge = '';
+
+        if (isSwapping) {
+          cardStyle = 'bg-rose-500/20 border-rose-400 text-rose-100 -translate-y-1';
+          badge = 'SWAP';
+        } else if (isSelected) {
+          cardStyle = isMax
+            ? 'bg-purple-400/20 border-purple-400 text-purple-100'
+            : 'bg-amber-400/20 border-amber-400 text-amber-100';
+          badge = isMax ? 'MAX' : 'MIN';
+        } else if (isScanning) {
+          cardStyle = 'bg-sky-400/20 border-sky-400 text-sky-100';
+          badge = 'j';
+        } else if (isTarget) {
+          cardStyle = 'bg-indigo-500/20 border-indigo-400 text-indigo-100';
+          badge = 'i';
+        } else if (isSorted) {
+          cardStyle = 'bg-emerald-500/15 border-emerald-500/60 text-emerald-200';
+          badge = '✓';
+        }
+
+        const card = document.createElement('div');
+        card.className = `card-transition min-w-[54px] rounded-xl border px-2 py-2 flex flex-col items-center justify-center relative ${cardStyle}`;
+        card.innerHTML = `
+          ${badge ? `<span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-950/70 mb-1 leading-none">${badge}</span>` : `<span class="h-[15px] mb-1"></span>`}
+          <span class="text-sm sm:text-base font-bold font-mono">${val}</span>
+          <span class="text-[11px] font-mono text-slate-400 mt-0.5">a(${idx})</span>
+        `;
+        cardsContainer.appendChild(card);
+      });
+
+      // Render Live Comparison Log
+      if (step.logs.length === 0) {
+        logContainer.innerHTML = `<div class="text-slate-500 italic py-6 text-center">Trace will appear here as you step through comparisons...</div>`;
+      } else {
+        logContainer.innerHTML = step.logs.map((entry, idx) => {
+          const isLatest = idx === step.logs.length - 1;
+          let cls = 'px-2.5 py-1.5 rounded-lg ';
+          if (entry.type === 'pass') {
+            cls += 'text-indigo-300 font-semibold mt-2 pt-2 border-t border-slate-800/80';
+          } else if (entry.type === 'newselected') {
+            cls += isMax
+              ? 'bg-purple-400/15 text-purple-200 border border-purple-400/30'
+              : 'bg-amber-400/15 text-amber-200 border border-amber-400/30';
+          } else if (entry.type === 'swap') {
+            cls += 'bg-rose-500/15 text-rose-200 border border-rose-500/30';
+          } else if (entry.type === 'snapshot') {
+            cls += 'text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 font-semibold';
+          } else if (entry.type === 'done') {
+            cls += 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-bold text-center mt-2';
+          } else if (entry.type === 'noswap') {
+            cls += 'text-slate-400 italic';
+          } else {
+            cls += 'text-slate-300 bg-slate-950/60';
+          }
+          if (isLatest && entry.type !== 'pass') {
+            cls += ' ring-1 ring-white/20';
+          }
+          return `<div class="${cls}">${entry.text}</div>`;
+        }).join('');
+        logContainer.scrollTop = logContainer.scrollHeight;
+      }
+
+      // Highlight active pseudocode line
+      document.querySelectorAll('.code-line').forEach(el => {
+        el.classList.remove('bg-indigo-500/25', 'text-white', 'font-semibold');
+      });
+      if (step.activeLine > 0) {
+        const activeEl = document.getElementById(`code-${step.activeLine}`);
+        if (activeEl) {
+          activeEl.classList.add('bg-indigo-500/25', 'text-white', 'font-semibold');
+        }
+      }
+    }
+
+    // Playback helpers
+    function stopPlayback() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      btnPlay.textContent = '▶ Play';
+      btnPlay.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+      btnPlay.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+    }
+
+    function startPlayback() {
+      if (currentStepIndex >= steps.length - 1) {
+        currentStepIndex = 0;
+        render();
+      }
+      btnPlay.textContent = '⏸ Pause';
+      btnPlay.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+      btnPlay.classList.add('bg-amber-600', 'hover:bg-amber-500');
+
+      timerId = setInterval(() => {
+        if (currentStepIndex < steps.length - 1) {
+          currentStepIndex++;
+          render();
+        } else {
+          stopPlayback();
+        }
+      }, speedMs);
+    }
+
+    function loadArray(newArr) {
+      stopPlayback();
+      baseArray = [...newArr];
+      customInput.value = baseArray.join(', ');
+      applyModeUI();
+      steps = generateSteps(baseArray, sortMode);
+      currentStepIndex = 0;
+      errorBanner.classList.add('hidden');
+      render();
+    }
+
+    function switchMode(newMode) {
+      if (sortMode === newMode) return;
+      sortMode = newMode;
+      loadArray(baseArray);
+    }
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.remove('hidden');
+    }
+
+    // Event Listeners
+    modeMinBtn.addEventListener('click', () => switchMode('min'));
+    modeMaxBtn.addEventListener('click', () => switchMode('max'));
+
+    btnPlay.addEventListener('click', () => {
+      if (timerId !== null) {
+        stopPlayback();
+      } else {
+        startPlayback();
+      }
+    });
+
+    btnForward.addEventListener('click', () => {
+      stopPlayback();
+      if (currentStepIndex < steps.length - 1) {
+        currentStepIndex++;
+        render();
+      }
+    });
+
+    btnBack.addEventListener('click', () => {
+      stopPlayback();
+      if (currentStepIndex > 0) {
+        currentStepIndex--;
+        render();
+      }
+    });
+
+    btnReset.addEventListener('click', () => {
+      stopPlayback();
+      currentStepIndex = 0;
+      render();
+    });
+
+    speedSlider.addEventListener('input', (e) => {
+      speedMs = Number(e.target.value);
+      speedLabel.textContent = `${speedMs}ms`;
+      if (timerId !== null) {
+        stopPlayback();
+        startPlayback();
+      }
+    });
+
+    // Preset buttons
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-preset');
+        // Update active styling
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.classList.remove('border-indigo-400/50', 'bg-indigo-500/20', 'text-indigo-200');
+          if (b.getAttribute('data-preset') !== 'random') {
+            b.classList.add('border-slate-700', 'bg-slate-800/80', 'text-slate-300');
+          }
+        });
+        if (key === 'random') {
+          const len = Math.floor(Math.random() * 4) + 5; // 5 to 8 elements
+          const randArr = Array.from({ length: len }, () => Math.floor(Math.random() * 90) + 10);
+          loadArray(randArr);
+        } else {
+          btn.classList.remove('border-slate-700', 'bg-slate-800/80', 'text-slate-300');
+          btn.classList.add('border-indigo-400/50', 'bg-indigo-500/20', 'text-indigo-200');
+          loadArray(PRESETS[key]);
+        }
+      });
+    });
+
+    // Custom array input form
+    customForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = customInput.value.trim();
+      if (!raw) {
+        showError('Please enter comma-separated numbers (e.g., 45, 23, 67, 12).');
+        return;
+      }
+      const parsed = raw.split(',').map(s => Number(s.trim()));
+      if (parsed.some(n => Number.isNaN(n) || !Number.isFinite(n))) {
+        showError('Invalid input: please enter only valid numbers separated by commas.');
+        return;
+      }
+      if (parsed.length < 2 || parsed.length > 12) {
+        showError('Please enter between 2 and 12 numbers for the best visualization.');
+        return;
+      }
+      loadArray(parsed);
+    });
+
+    // Initialize on load with user's exact example
+    loadArray(PRESETS.user);
+  </script>
+</body>
+</html>
