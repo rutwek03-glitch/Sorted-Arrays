@@ -423,18 +423,81 @@
         </div>
       </div>
 
-      <!-- Syntax-Highlighted Code Block -->
-      <div class="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-2 bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400">
-          <div class="flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
-            <span class="ml-2 text-slate-300">SelectionSortExample.java</span>
-          </div>
-          <span id="java-mode-badge" class="text-amber-300">Ascending (min)</span>
+      <!-- Interactive Logic Controls for Users -->
+      <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div class="flex flex-col gap-1.5">
+          <label for="logic-operator" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Comparison Operator
+          </label>
+          <select
+            id="logic-operator"
+            class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm font-mono text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="<">&lt; (Strict Min — Ascending)</option>
+            <option value="<=">&lt;= (Non-strict Min — Ascending)</option>
+            <option value=">">&gt; (Strict Max — Descending)</option>
+            <option value=">=">&gt;= (Non-strict Max — Descending)</option>
+          </select>
         </div>
-        <pre class="p-4 overflow-x-auto custom-scroll text-xs sm:text-[13px] leading-6 font-mono text-slate-200"><code id="java-code-display"></code></pre>
+        <div class="flex flex-col gap-1.5">
+          <label for="logic-swap" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Swap Strategy
+          </label>
+          <select
+            id="logic-swap"
+            class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm font-mono text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="end">Swap once at end of pass</option>
+            <option value="immediate">Swap immediately on match</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="logic-trace" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Console Output Style
+          </label>
+          <select
+            id="logic-trace"
+            class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm font-mono text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="full">Full step-by-step trace</option>
+            <option value="passes">Pass snapshots only</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Code & Live Output Split View -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Syntax-Highlighted Code Block -->
+        <div class="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+          <div class="flex items-center justify-between px-4 py-2 bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+              <span class="ml-2 text-slate-300">SelectionSortExample.java</span>
+            </div>
+            <span id="java-mode-badge" class="text-amber-300">Ascending (min)</span>
+          </div>
+          <pre class="p-4 overflow-x-auto custom-scroll text-xs sm:text-[13px] leading-6 font-mono text-slate-200 max-h-[420px]"><code id="java-code-display"></code></pre>
+        </div>
+
+        <!-- Simulated Console Output -->
+        <div class="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+          <div class="flex items-center justify-between px-4 py-2 bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="text-slate-300">Console Output (Simulated)</span>
+            </div>
+            <button
+              id="btn-run-output"
+              type="button"
+              class="px-2.5 py-0.5 rounded bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/30 text-indigo-200 transition"
+            >
+              ▶ Run Output
+            </button>
+          </div>
+          <pre id="java-output-display" class="p-4 overflow-auto custom-scroll text-xs leading-5 font-mono text-emerald-300 max-h-[420px] flex-1 whitespace-pre"></pre>
+        </div>
       </div>
     </section>
 
@@ -506,67 +569,140 @@
     const btnCopyJava = document.getElementById('btn-copy-java');
     const copyJavaText = document.getElementById('copy-java-text');
     const copyJavaIcon = document.getElementById('copy-java-icon');
+    const logicOperatorEl = document.getElementById('logic-operator');
+    const logicSwapEl = document.getElementById('logic-swap');
+    const logicTraceEl = document.getElementById('logic-trace');
+    const javaOutputDisplay = document.getElementById('java-output-display');
+    const btnRunOutput = document.getElementById('btn-run-output');
 
     let javaView = 'active'; // 'active' | 'both'
     let rawJavaCode = '';
     let copyTimeoutId = null;
+    let customOperator = '<'; // '<' | '<=' | '>' | '>='
+    let swapStrategy = 'end'; // 'end' | 'immediate'
+    let outputStyle = 'full'; // 'full' | 'passes'
 
     /**
-     * Build the raw Java source string synced to the current array and mode.
+     * Evaluate the user-selected comparison operator.
+     */
+    function compareValues(candidate, current, op) {
+      if (op === '<') return candidate < current;
+      if (op === '<=') return candidate <= current;
+      if (op === '>') return candidate > current;
+      return candidate >= current;
+    }
+
+    /**
+     * Generate simulated stdout matching the Java program and user logic.
+     */
+    function simulateJavaOutput(arr, mode, view) {
+      const runOne = (targetMode) => {
+        const a = [...arr];
+        const n = a.length;
+        const isMax = targetMode === 'max';
+        const op = targetMode === sortMode ? customOperator : (isMax ? '>' : '<');
+        const label = isMax ? 'max' : 'min';
+        const title = isMax
+          ? '=== [CHOOSE MAXIMUM ELEMENT - DESCENDING] ==='
+          : '=== [CHOOSE MINIMUM ELEMENT - ASCENDING] ===';
+        const lines = [title, `Initial: [${a.join(', ')}]`, ''];
+
+        for (let i = 0; i < n - 1; i++) {
+          let selIdx = i;
+          for (let j = i + 1; j < n; j++) {
+            const before = a[selIdx];
+            const matched = compareValues(a[j], a[selIdx], op);
+            if (matched) {
+              if (swapStrategy === 'immediate') {
+                const temp = a[j];
+                a[j] = a[i];
+                a[i] = temp;
+                selIdx = i;
+              } else {
+                selIdx = j;
+              }
+            }
+            if (outputStyle === 'full') {
+              lines.push(`${before} <==> ${a[j]} = ${a[selIdx]} [${label}]${matched && swapStrategy === 'immediate' ? ' (swapped)' : ''}`);
+            }
+          }
+          if (swapStrategy === 'end') {
+            const temp = a[selIdx];
+            a[selIdx] = a[i];
+            a[i] = temp;
+          }
+          lines.push(`After Pass ${i + 1}: [${a.join(', ')}]`);
+          if (outputStyle === 'full') lines.push('');
+        }
+        return lines.join('\n');
+      };
+
+      if (view === 'both') {
+        return `${runOne('min')}\n\n${runOne('max')}`;
+      }
+      return runOne(mode);
+    }
+
+    /**
+     * Build the raw Java source string synced to the current array, mode, and user logic.
      */
     function buildJavaCode(arr, mode, view) {
       const arrayLiteral = `{${arr.join(', ')}}`;
-      const minMethod = `    // Choose Minimum Element -> Ascending Order
-    public static void selectionSortMin(int[] arr) {
+      const minOp = mode === 'min' ? customOperator : '<';
+      const maxOp = mode === 'max' ? customOperator : '>';
+
+      const makeMethod = (isMax, op) => {
+        const name = isMax ? 'selectionSortMax' : 'selectionSortMin';
+        const idxVar = isMax ? 'maxIdx' : 'minIdx';
+        const label = isMax ? 'max' : 'min';
+        const heading = isMax
+          ? '=== [CHOOSE MAXIMUM ELEMENT - DESCENDING] ==='
+          : '=== [CHOOSE MINIMUM ELEMENT - ASCENDING] ===';
+
+        const traceLine = outputStyle === 'full'
+          ? `\n                System.out.println(before + " <==> " + arr[j] + " = " + arr[${idxVar}] + " [${label}]");`
+          : '';
+
+        const innerBody = swapStrategy === 'immediate'
+          ? `                if (arr[j] ${op} arr[${idxVar}]) {
+                    int temp = arr[j];
+                    arr[j] = arr[i];
+                    arr[i] = temp;
+                }${traceLine}`
+          : `                if (arr[j] ${op} arr[${idxVar}]) {
+                    ${idxVar} = j;
+                }${traceLine}`;
+
+        const endSwap = swapStrategy === 'end'
+          ? `
+            // Swap the found ${label} with the element at index i
+            int temp = arr[${idxVar}];
+            arr[${idxVar}] = arr[i];
+            arr[i] = temp;
+`
+          : '';
+
+        return `    // Choose ${isMax ? 'Maximum' : 'Minimum'} Element -> ${isMax ? 'Descending' : 'Ascending'} Order
+    public static void ${name}(int[] arr) {
         int n = arr.length;
-        System.out.println("=== [CHOOSE MINIMUM ELEMENT - ASCENDING] ===");
+        System.out.println("${heading}");
         System.out.println("Initial: " + Arrays.toString(arr) + "\\n");
 
         for (int i = 0; i < n - 1; i++) {
-            int minIdx = i;
+            int ${idxVar} = i;
 
             for (int j = i + 1; j < n; j++) {
-                int before = arr[minIdx];
-                if (arr[j] < arr[minIdx]) {
-                    minIdx = j;
-                }
-                System.out.println(before + " <==> " + arr[j] + " = " + arr[minIdx] + " [min]");
+                int before = arr[${idxVar}];
+${innerBody}
             }
-
-            // Swap the found minimum with the element at index i
-            int temp = arr[minIdx];
-            arr[minIdx] = arr[i];
-            arr[i] = temp;
-
-            System.out.println("After Pass " + (i + 1) + ": " + Arrays.toString(arr) + "\\n");
+${endSwap}
+            System.out.println("After Pass " + (i + 1) + ": " + Arrays.toString(arr)${outputStyle === 'full' ? ' + "\\n"' : ''});
         }
     }`;
+      };
 
-      const maxMethod = `    // Choose Maximum Element -> Descending Order
-    public static void selectionSortMax(int[] arr) {
-        int n = arr.length;
-        System.out.println("=== [CHOOSE MAXIMUM ELEMENT - DESCENDING] ===");
-        System.out.println("Initial: " + Arrays.toString(arr) + "\\n");
-
-        for (int i = 0; i < n - 1; i++) {
-            int maxIdx = i;
-
-            for (int j = i + 1; j < n; j++) {
-                int before = arr[maxIdx];
-                if (arr[j] > arr[maxIdx]) {
-                    maxIdx = j;
-                }
-                System.out.println(before + " <==> " + arr[j] + " = " + arr[maxIdx] + " [max]");
-            }
-
-            // Swap the found maximum with the element at index i
-            int temp = arr[maxIdx];
-            arr[maxIdx] = arr[i];
-            arr[i] = temp;
-
-            System.out.println("After Pass " + (i + 1) + ": " + Arrays.toString(arr) + "\\n");
-        }
-    }`;
+      const minMethod = makeMethod(false, minOp);
+      const maxMethod = makeMethod(true, maxOp);
 
       if (view === 'both') {
         return `import java.util.Arrays;
@@ -645,12 +781,13 @@ ${activeCall}
       javaArrayPreview.textContent = `{${baseArray.join(', ')}}`;
       javaModeBadge.textContent = javaView === 'both'
         ? 'Min & Max Methods'
-        : (sortMode === 'max' ? 'Descending (max)' : 'Ascending (min)');
+        : (sortMode === 'max' ? `Descending (${customOperator})` : `Ascending (${customOperator})`);
       javaModeBadge.className = javaView === 'both'
         ? 'text-indigo-300'
         : (sortMode === 'max' ? 'text-purple-300' : 'text-amber-300');
 
       javaCodeDisplay.innerHTML = highlightJava(rawJavaCode);
+      javaOutputDisplay.textContent = simulateJavaOutput(baseArray, sortMode, javaView);
     }
 
     /**
@@ -1087,6 +1224,8 @@ ${activeCall}
     function switchMode(newMode) {
       if (sortMode === newMode) return;
       sortMode = newMode;
+      customOperator = newMode === 'max' ? '>' : '<';
+      logicOperatorEl.value = customOperator;
       loadArray(baseArray);
     }
 
@@ -1098,6 +1237,37 @@ ${activeCall}
     // Event Listeners
     modeMinBtn.addEventListener('click', () => switchMode('min'));
     modeMaxBtn.addEventListener('click', () => switchMode('max'));
+
+    btnPlay.addEventListener('click', () => {
+      if (timerId !== null) {
+        stopPlayback();
+      } else {
+        startPlayback();
+      }
+    });
+
+    logicOperatorEl.addEventListener('change', (e) => {
+      customOperator = e.target.value;
+      const inferredMode = (customOperator === '>' || customOperator === '>=') ? 'max' : 'min';
+      if (sortMode !== inferredMode) {
+        sortMode = inferredMode;
+      }
+      loadArray(baseArray);
+    });
+
+    logicSwapEl.addEventListener('change', (e) => {
+      swapStrategy = e.target.value;
+      updateJavaProgram();
+    });
+
+    logicTraceEl.addEventListener('change', (e) => {
+      outputStyle = e.target.value;
+      updateJavaProgram();
+    });
+
+    btnRunOutput.addEventListener('click', () => {
+      javaOutputDisplay.textContent = simulateJavaOutput(baseArray, sortMode, javaView);
+    });
 
     javaTabActive.addEventListener('click', () => {
       javaView = 'active';
