@@ -377,6 +377,67 @@
 
     </section>
 
+    <!-- Complete Java Program Section -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-800">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-white">Java Program</h2>
+            <span class="px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-mono font-semibold">
+              SelectionSortExample.java
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Live-synced with your current array <code id="java-array-preview" class="text-amber-300 font-mono">{45, 23, 67, 12, 89, 34, 56}</code>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- View Tabs -->
+          <div class="inline-flex p-1 bg-slate-950 border border-slate-800 rounded-xl">
+            <button
+              id="java-tab-active"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-500/20 text-indigo-200 border border-indigo-400/30"
+            >
+              Active Mode
+            </button>
+            <button
+              id="java-tab-both"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 border border-transparent hover:text-slate-200"
+            >
+              Both Methods
+            </button>
+          </div>
+
+          <!-- Copy Code Button -->
+          <button
+            id="btn-copy-java"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-semibold transition shadow-md shadow-emerald-900/30"
+          >
+            <span id="copy-java-icon">📋</span>
+            <span id="copy-java-text">Copy Code</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Syntax-Highlighted Code Block -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-2 bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono text-slate-400">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+            <span class="ml-2 text-slate-300">SelectionSortExample.java</span>
+          </div>
+          <span id="java-mode-badge" class="text-amber-300">Ascending (min)</span>
+        </div>
+        <pre class="p-4 overflow-x-auto custom-scroll text-xs sm:text-[13px] leading-6 font-mono text-slate-200"><code id="java-code-display"></code></pre>
+      </div>
+    </section>
+
     <!-- Footer -->
     <footer class="text-center text-xs text-slate-500 pt-2 pb-6">
       Selection Sort Interactive Visualizer · Built for clear step-by-step learning
@@ -437,18 +498,170 @@
     const customForm = document.getElementById('custom-form');
     const customInput = document.getElementById('custom-input');
     const errorBanner = document.getElementById('error-banner');
+    const javaCodeDisplay = document.getElementById('java-code-display');
+    const javaArrayPreview = document.getElementById('java-array-preview');
+    const javaModeBadge = document.getElementById('java-mode-badge');
+    const javaTabActive = document.getElementById('java-tab-active');
+    const javaTabBoth = document.getElementById('java-tab-both');
+    const btnCopyJava = document.getElementById('btn-copy-java');
+    const copyJavaText = document.getElementById('copy-java-text');
+    const copyJavaIcon = document.getElementById('copy-java-icon');
+
+    let javaView = 'active'; // 'active' | 'both'
+    let rawJavaCode = '';
+    let copyTimeoutId = null;
 
     /**
-     * Precompute every animation snapshot for Selection Sort (min or max mode)
-     * so the user can play, pause, step forward, and step backward seamlessly.
+     * Build the raw Java source string synced to the current array and mode.
      */
-    function generateSteps(inputArr, mode = sortMode) {
+    function buildJavaCode(arr, mode, view) {
+      const arrayLiteral = `{${arr.join(', ')}}`;
+      const minMethod = `    // Choose Minimum Element -> Ascending Order
+    public static void selectionSortMin(int[] arr) {
+        int n = arr.length;
+        System.out.println("=== [CHOOSE MINIMUM ELEMENT - ASCENDING] ===");
+        System.out.println("Initial: " + Arrays.toString(arr) + "\\n");
+
+        for (int i = 0; i < n - 1; i++) {
+            int minIdx = i;
+
+            for (int j = i + 1; j < n; j++) {
+                int before = arr[minIdx];
+                if (arr[j] < arr[minIdx]) {
+                    minIdx = j;
+                }
+                System.out.println(before + " <==> " + arr[j] + " = " + arr[minIdx] + " [min]");
+            }
+
+            // Swap the found minimum with the element at index i
+            int temp = arr[minIdx];
+            arr[minIdx] = arr[i];
+            arr[i] = temp;
+
+            System.out.println("After Pass " + (i + 1) + ": " + Arrays.toString(arr) + "\\n");
+        }
+    }`;
+
+      const maxMethod = `    // Choose Maximum Element -> Descending Order
+    public static void selectionSortMax(int[] arr) {
+        int n = arr.length;
+        System.out.println("=== [CHOOSE MAXIMUM ELEMENT - DESCENDING] ===");
+        System.out.println("Initial: " + Arrays.toString(arr) + "\\n");
+
+        for (int i = 0; i < n - 1; i++) {
+            int maxIdx = i;
+
+            for (int j = i + 1; j < n; j++) {
+                int before = arr[maxIdx];
+                if (arr[j] > arr[maxIdx]) {
+                    maxIdx = j;
+                }
+                System.out.println(before + " <==> " + arr[j] + " = " + arr[maxIdx] + " [max]");
+            }
+
+            // Swap the found maximum with the element at index i
+            int temp = arr[maxIdx];
+            arr[maxIdx] = arr[i];
+            arr[i] = temp;
+
+            System.out.println("After Pass " + (i + 1) + ": " + Arrays.toString(arr) + "\\n");
+        }
+    }`;
+
+      if (view === 'both') {
+        return `import java.util.Arrays;
+
+public class SelectionSortExample {
+
+${minMethod}
+
+${maxMethod}
+
+    public static void main(String[] args) {
+        int[] original = ${arrayLiteral};
+
+        // Pass copies so both methods start from the original array
+        selectionSortMin(original.clone());
+        selectionSortMax(original.clone());
+    }
+}`;
+      }
+
+      const activeMethod = mode === 'max' ? maxMethod : minMethod;
+      const activeCall = mode === 'max'
+        ? '        selectionSortMax(original.clone());'
+        : '        selectionSortMin(original.clone());';
+
+      return `import java.util.Arrays;
+
+public class SelectionSortExample {
+
+${activeMethod}
+
+    public static void main(String[] args) {
+        int[] original = ${arrayLiteral};
+${activeCall}
+    }
+}`;
+    }
+
+    /**
+     * Lightweight, safe syntax highlighter for Java code.
+     */
+    function highlightJava(code) {
+      const escaped = code
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      return escaped.replace(
+        /(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:import|public|static|void|int|for|if|new|class)\b|\b(?:SelectionSortExample|Arrays|System|String)\b|\b\d+\b)/g,
+        (token) => {
+          if (token.startsWith('//')) {
+            return `<span class="text-slate-500 italic">${token}</span>`;
+          }
+          if (token.startsWith('"')) {
+            return `<span class="text-emerald-300">${token}</span>`;
+          }
+          if (/^(?:import|public|static|void|int|for|if|new|class)$/.test(token)) {
+            return `<span class="text-indigo-400 font-semibold">${token}</span>`;
+          }
+          if (/^(?:SelectionSortExample|Arrays|System|String)$/.test(token)) {
+            return `<span class="text-sky-300">${token}</span>`;
+          }
+          if (/^\d+$/.test(token)) {
+            return `<span class="text-amber-300">${token}</span>`;
+          }
+          return token;
+        }
+      );
+    }
+
+    /**
+     * Refresh the Java code card whenever the array, mode, or tab changes.
+     */
+    function updateJavaProgram() {
+      rawJavaCode = buildJavaCode(baseArray, sortMode, javaView);
+      javaArrayPreview.textContent = `{${baseArray.join(', ')}}`;
+      javaModeBadge.textContent = javaView === 'both'
+        ? 'Min & Max Methods'
+        : (sortMode === 'max' ? 'Descending (max)' : 'Ascending (min)');
+      javaModeBadge.className = javaView === 'both'
+        ? 'text-indigo-300'
+        : (sortMode === 'max' ? 'text-purple-300' : 'text-amber-300');
+
+      javaCodeDisplay.innerHTML = highlightJava(rawJavaCode);
+    }
+
+    /**
+     * Pre-compute every animation step and trace log entry for Selection Sort.
+     */
+    function generateSteps(inputArr, mode) {
+      const a = [...inputArr];
+      const n = a.length;
       const isMax = mode === 'max';
       const label = isMax ? 'max' : 'min';
       const word = isMax ? 'maximum' : 'minimum';
-      const compWord = isMax ? 'larger' : 'smaller';
-      const a = [...inputArr];
-      const n = a.length;
       const trace = [];
       const logs = [];
       let comparisons = 0;
@@ -464,17 +677,20 @@
         swapping: [],
         pass: 0,
         totalPasses: Math.max(0, n - 1),
-        comparisons,
-        swaps,
-        message: `Initial array loaded: [${a.join(', ')}]. Ready for ${isMax ? 'Descending (max)' : 'Ascending (min)'} sort!`,
+        comparisons: 0,
+        swaps: 0,
+        message: `Ready! Click Play or Next to start Selection Sort (${isMax ? 'Descending / Max' : 'Ascending / Min'}).`,
         dotColor: 'bg-indigo-400',
-        activeLine: 1,
-        logs: [...logs]
+        activeLine: 0,
+        logs: []
       });
 
       for (let i = 0; i < n - 1; i++) {
         let selectedIndex = i;
-        logs.push({ type: 'pass', text: `--- Pass ${i + 1}: Target a(${i}) = ${a[i]} ---` });
+        logs.push({
+          type: 'pass',
+          text: `— Pass ${i + 1}: starting at a(${i}) = ${a[i]} —`
+        });
 
         trace.push({
           array: [...a],
@@ -487,24 +703,29 @@
           totalPasses: n - 1,
           comparisons,
           swaps,
-          message: `Pass ${i + 1}: Assume current ${word} is a(${selectedIndex}) = ${a[selectedIndex]}.`,
+          message: `Pass ${i + 1}: Assume a(${i}) = ${a[i]} is the current ${word}.`,
           dotColor: isMax ? 'bg-purple-400' : 'bg-amber-400',
           activeLine: 2,
           logs: [...logs]
         });
 
         for (let j = i + 1; j < n; j++) {
+          const beforeVal = a[selectedIndex];
+          const isBetter = isMax ? a[j] > a[selectedIndex] : a[j] < a[selectedIndex];
           comparisons++;
-          const prevVal = a[selectedIndex];
-          const currVal = a[j];
-          const isBetter = isMax ? currVal > prevVal : currVal < prevVal;
-          const resultVal = isBetter ? currVal : prevVal;
 
-          // Match exact comparison log format: 45 <==> 23 = 23 [min] OR 45 <==> 23 = 45 [max]
-          logs.push({
-            type: isBetter ? 'newselected' : 'compare',
-            text: `${prevVal} <==> ${currVal} = ${resultVal} [${label}]`
-          });
+          if (isBetter) {
+            selectedIndex = j;
+            logs.push({
+              type: 'newselected',
+              text: `${beforeVal} <==> ${a[j]} = ${a[selectedIndex]} [${label}]`
+            });
+          } else {
+            logs.push({
+              type: 'compare',
+              text: `${beforeVal} <==> ${a[j]} = ${a[selectedIndex]} [${label}]`
+            });
+          }
 
           trace.push({
             array: [...a],
@@ -518,16 +739,12 @@
             comparisons,
             swaps,
             message: isBetter
-              ? `Compare ${prevVal} <==> ${currVal} → ${currVal} is ${compWord}! New ${label}.`
-              : `Compare ${prevVal} <==> ${currVal} → ${prevVal} stays ${label}.`,
+              ? `New ${word} found! ${beforeVal} <==> ${a[j]} → a(${j}) = ${a[j]} [${label}].`
+              : `Comparing ${beforeVal} <==> ${a[j]} → keeping a(${selectedIndex}) = ${a[selectedIndex]} [${label}].`,
             dotColor: isBetter ? (isMax ? 'bg-purple-400' : 'bg-amber-400') : 'bg-sky-400',
             activeLine: isBetter ? 5 : 4,
             logs: [...logs]
           });
-
-          if (isBetter) {
-            selectedIndex = j;
-          }
         }
 
         if (selectedIndex !== i) {
@@ -860,6 +1077,7 @@
       baseArray = [...newArr];
       customInput.value = baseArray.join(', ');
       applyModeUI();
+      updateJavaProgram();
       steps = generateSteps(baseArray, sortMode);
       currentStepIndex = 0;
       errorBanner.classList.add('hidden');
@@ -881,11 +1099,45 @@
     modeMinBtn.addEventListener('click', () => switchMode('min'));
     modeMaxBtn.addEventListener('click', () => switchMode('max'));
 
-    btnPlay.addEventListener('click', () => {
-      if (timerId !== null) {
-        stopPlayback();
-      } else {
-        startPlayback();
+    javaTabActive.addEventListener('click', () => {
+      javaView = 'active';
+      javaTabActive.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-500/20 text-indigo-200 border border-indigo-400/30';
+      javaTabBoth.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 border border-transparent hover:text-slate-200';
+      updateJavaProgram();
+    });
+
+    javaTabBoth.addEventListener('click', () => {
+      javaView = 'both';
+      javaTabBoth.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-500/20 text-indigo-200 border border-indigo-400/30';
+      javaTabActive.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 border border-transparent hover:text-slate-200';
+      updateJavaProgram();
+    });
+
+    btnCopyJava.addEventListener('click', () => {
+      // Use temporary textarea + document.execCommand('copy') for iframe compatibility
+      const textarea = document.createElement('textarea');
+      textarea.value = rawJavaCode;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        copyJavaIcon.textContent = '✓';
+        copyJavaText.textContent = 'Copied!';
+        btnCopyJava.classList.remove('bg-emerald-600/90', 'hover:bg-emerald-500');
+        btnCopyJava.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+        if (copyTimeoutId) clearTimeout(copyTimeoutId);
+        copyTimeoutId = setTimeout(() => {
+          copyJavaIcon.textContent = '📋';
+          copyJavaText.textContent = 'Copy Code';
+          btnCopyJava.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+          btnCopyJava.classList.add('bg-emerald-600/90', 'hover:bg-emerald-500');
+        }, 1800);
+      } catch (err) {
+        showError('Unable to copy automatically. Please select and copy the code manually.');
+      } finally {
+        document.body.removeChild(textarea);
       }
     });
 
